@@ -2,6 +2,7 @@
 #pragma once
 #include <memory>
 #include "Window/Window.h"
+#include "Core/Event.h"
 
 namespace Engine {
 
@@ -20,6 +21,9 @@ namespace Engine {
         virtual void OnCreate() {}      // Gọi 1 lần khi khởi tạo
         virtual void OnUpdate(float deltaTime) {}  // Gọi mỗi frame
         virtual void OnDestroy() {}     // Gọi 1 lần khi thoát
+
+        // event callback - override to receive events
+        virtual void OnEvent(Event& e);
         
         // Getters
         Window* GetWindow() const { return m_Window.get(); }

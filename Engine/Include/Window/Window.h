@@ -2,9 +2,12 @@
 #include <string>
 #include <memory>
 #include <functional>
+#include <vector>
 
 namespace Engine
 {
+    class Event; // forward declaration for event system
+    
     struct WindowProps
     {
         int Width = 1280;
@@ -43,14 +46,23 @@ namespace Engine
 
         // Resize callback: called when the native window/framebuffer is resized
         void SetResizeCallback(const std::function<void(int, int)>& cb) { m_ResizeCallback = cb; }
-        
+
+        // General event callback (e.g. window close, key press, etc.)
+        void SetEventCallback(const std::function<void(class Event&)>& cb) { m_EventCallback = cb; }
+
+        // Called when the OS drops files onto the window (e.g. dragging from Explorer).
+        void SetDropCallback(const std::function<void(const std::vector<std::string>&)>& cb) { m_DropCallback = cb; }
+
     protected:
         // Constructor protected - chỉ cho phép class con gọi
         Window(const WindowProps& props) : m_Props(props) {}
-        
+
         WindowProps m_Props;
         void* m_NativeWindow = nullptr;  // Store native window handle
-        std::function<void(int, int)> m_ResizeCallback;
+
+        std::function<void(int,int)> m_ResizeCallback;
+        std::function<void(Event&)> m_EventCallback;
+        std::function<void(const std::vector<std::string>&)> m_DropCallback;
     public:
         // allow access to native handle for bindings
         inline void* GetNativeWindow() const { return m_NativeWindow; }

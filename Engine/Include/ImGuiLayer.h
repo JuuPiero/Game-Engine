@@ -1,4 +1,4 @@
-// Core/ImGuiLayer.h
+// ImGuiLayer.h
 #pragma once
 #include "Window/Window.h"
 

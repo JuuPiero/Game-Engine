@@ -12,8 +12,8 @@ namespace Engine {
         void Unbind() const override;
 
         void Resize(uint32_t width, uint32_t height) override;
-        int GetColorAttachmentRendererID() const override { return m_ColorAttachment; }
-        const FramebufferSpecification& GetSpecification() const override { return m_Spec; }
+        inline int GetColorAttachmentRendererID() const override { return m_ColorAttachment; }
+        inline const FramebufferSpecification& GetSpecification() const override { return m_Spec; }
 
     private:
         uint32_t m_RendererID = 0;

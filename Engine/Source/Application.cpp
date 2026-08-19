@@ -2,7 +2,8 @@
 #include "Application.h"
 #include "Window/Window.h"
 #include "Renderer/Renderer.h"
-#include "Core/ImGuiLayer.h"
+#include "ImGuiLayer.h"
+#include "Core/Log.h"
 #include <iostream>
 #include <GLFW/glfw3.h>
 
@@ -25,20 +26,37 @@ namespace Engine {
         s_Instance = nullptr;
     }
 
+    // default event handler dispatches a few built-in events
+    void Application::OnEvent(Event& e) {
+        EventDispatcher dispatcher(e);
+        dispatcher.Dispatch<WindowCloseEvent>([this](WindowCloseEvent& ev) {
+            m_Running = false;
+            return true;
+        });
+        dispatcher.Dispatch<WindowResizeEvent>([this](WindowResizeEvent& ev) {
+            // maybe adjust renderer or other systems
+            Log::Info("Window resized to " + std::to_string(ev.GetWidth()) + "x" + std::to_string(ev.GetHeight()));
+            return false;
+        });
+    }
+
     void Application::Init() {
-        std::cout << "Initializing Application..." << std::endl;
-        
+        Log::Info("Initializing Application...");
+
         // 1. Cấu hình window props
         WindowProps props;
         ConfigureWindow(props);
-        
+
         // 2. Tạo window
         m_Window = Window::Create(props);
         if (!m_Window) {
-            std::cerr << "Failed to create window!" << std::endl;
+            Log::Error("Failed to create window!");
             m_Running = false;
             return;
         }
+
+        // forward window events to the application
+        m_Window->SetEventCallback([this](Event& e) { this->OnEvent(e); });
         
         // 3. Tạo renderer
         m_Renderer = std::make_unique<Renderer>();
@@ -49,31 +67,31 @@ namespace Engine {
         
         // 4. Gọi callback cho game code
         OnCreate();
-        
-        std::cout << "Application initialized successfully!" << std::endl;
+
+        Log::Info("Application initialized successfully!");
     }
 
     void Application::Shutdown() {
-        std::cout << "Shutting down Application..." << std::endl;
-        
+        Log::Info("Shutting down Application...");
+
         OnDestroy();  // Game code cleanup
-        
+
         m_ImGuiLayer.reset();
         m_Renderer.reset();
         m_Window.reset();
-        
-        std::cout << "Application shutdown complete." << std::endl;
+
+        Log::Info("Application shutdown complete.");
     }
 
     void Application::Run() {
         Init();
         
         if (!m_Running) {
-            std::cerr << "Failed to start application!" << std::endl;
+            Log::Error("Failed to start application!");
             return;
         }
-        
-        std::cout << "Starting main loop..." << std::endl;
+
+        Log::Info("Starting main loop...");
         
         // Main loop
         while (m_Running) {
@@ -85,7 +103,7 @@ namespace Engine {
             // 2. Xử lý events
             m_Window->PollEvents();
             
-            // 3. Kiểm tra close
+            // 3. Kiểm tra close (in case we didn't handle via event)
             if (m_Window->ShouldClose()) {
                 m_Running = false;
                 break;

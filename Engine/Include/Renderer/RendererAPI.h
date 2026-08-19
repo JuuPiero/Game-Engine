@@ -31,8 +31,8 @@ namespace Engine {
         virtual void SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height) = 0;
         
         // Factory methods - tạo resource tương ứng với API
-        static RendererAPIType GetCurrentAPI() { return s_CurrentAPI; }
-        static void SetAPI(RendererAPIType api) { s_CurrentAPI = api; }
+        inline static RendererAPIType GetCurrentAPI() { return s_CurrentAPI; }
+        inline static void SetAPI(RendererAPIType api) { s_CurrentAPI = api; }
         
     private:
         static RendererAPIType s_CurrentAPI;
