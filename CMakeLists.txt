@@ -18,4 +18,9 @@ set(BOX2D_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(box2d)
 
 add_subdirectory(Engine)
+add_subdirectory(GameScripts)
 add_subdirectory(Editor)
+
+# Lets the Editor find/rebuild the GameScripts module at its own absolute build path,
+# regardless of where the source tree or the built exe end up.
+configure_file(${CMAKE_SOURCE_DIR}/Editor/Include/BuildConfig.h.in ${CMAKE_BINARY_DIR}/generated/BuildConfig.h)

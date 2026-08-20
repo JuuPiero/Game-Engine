@@ -7,6 +7,8 @@
 #include "Scripts/CameraControllerScript.h"
 #include "Project/Project.h"
 #include "Utils/PlatformUtils.h"
+#include "Scripting/ScriptEngine.h"
+#include "BuildConfig.h"
 #include "Core/Log.h"
 #include "Core/Input.h"
 #include <imgui.h>
@@ -52,6 +54,8 @@ void EditorLayer::PopulateDefaultEntities() {
     auto& ballRb = ball.AddComponent<Engine::Rigidbody2DComponent>();
     ballRb.Type = Engine::Rigidbody2DComponent::BodyType::Dynamic;
     ball.AddComponent<Engine::CircleCollider2DComponent>();
+    // Demo of the hot-reloadable script module: pulses the ball's scale while falling.
+    ball.AddComponent<Engine::ScriptComponent>("PulseScript");
 
     // Unity-like "Main Camera" entity; used to render the scene while Playing.
     // Bound to a native C++ script (WASD pan) to demonstrate the scripting hook.
@@ -194,6 +198,9 @@ void EditorLayer::DuplicateSelectedEntity() {
         cc.RuntimeFixture = nullptr;
         copy.AddComponent<Engine::CircleCollider2DComponent>(cc);
     }
+    if (m_SelectedEntity.HasComponent<Engine::ScriptComponent>()) {
+        copy.AddComponent<Engine::ScriptComponent>(m_SelectedEntity.GetComponent<Engine::ScriptComponent>().ClassName);
+    }
 
     m_SelectedEntity = copy;
     Engine::Log::Info("Duplicated entity '" + srcTag + "'");
@@ -229,6 +236,8 @@ void EditorLayer::OnCreate() {
 
     GetWindow()->SetDropCallback([this](const std::vector<std::string>& files) { OnFilesDropped(files); });
 
+    Engine::ScriptEngine::Init(GAME_ENGINE_BUILD_DIR, "GameScripts");
+
     m_RecentProjects = RecentProjects::Load();
 
     Engine::Log::Info("Editor ready");
@@ -236,6 +245,7 @@ void EditorLayer::OnCreate() {
 
 void EditorLayer::OnDestroy() {
     if (m_SceneState == SceneState::Play) OnSceneStop();
+    Engine::ScriptEngine::Shutdown();
     Engine::Renderer2D::Shutdown();
     Engine::Log::Info("Editor shutting down");
 }
@@ -417,8 +427,24 @@ void EditorLayer::DrawToolbar() {
     gizmoButton("W##Translate", ImGuizmo::OPERATION::TRANSLATE);
     gizmoButton("E##Rotate", ImGuizmo::OPERATION::ROTATE);
     gizmoButton("R##Scale", ImGuizmo::OPERATION::SCALE);
-    ImGui::NewLine();
 
+    ImGui::SameLine();
+    ImGui::Dummy(ImVec2(20.0f, 0.0f));
+    ImGui::SameLine();
+
+    // Reloading while Playing would free code that live ScriptComponent instances are
+    // still pointing at, so only allow it in Edit mode; new code applies next Play.
+    bool canReload = (m_SceneState == SceneState::Edit);
+    ImGui::BeginDisabled(!canReload);
+    if (ImGui::Button("Reload Scripts")) {
+        Engine::ScriptEngine::Reload();
+    }
+    ImGui::EndDisabled();
+    if (!canReload && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+        ImGui::SetTooltip("Stop Play first - reloading would invalidate running script instances.");
+    }
+
+    ImGui::NewLine();
     ImGui::Separator();
 }
 

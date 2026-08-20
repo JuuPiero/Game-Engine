@@ -2,6 +2,7 @@
 #include "Scene/Entity.h"
 #include "Scene/Components.h"
 #include "Scene/ScriptableEntity.h"
+#include "Scripting/ScriptEngine.h"
 #include "Core/Log.h"
 
 #include <box2d/b2_world.h>
@@ -128,7 +129,7 @@ namespace Engine {
     void Scene::OnRuntimeStart() {
         OnPhysicsStart();
 
-        // Awake pass first for every script...
+        // Awake pass first for every script (both compile-time-bound and hot-reloaded)...
         m_Registry.view<NativeScriptComponent>().each([this](auto entityHandle, auto& nsc) {
             if (!nsc.Instance) {
                 nsc.Instance = nsc.InstantiateScript();
@@ -136,9 +137,28 @@ namespace Engine {
                 nsc.Instance->OnAwake();
             }
         });
+        m_Registry.view<ScriptComponent>().each([this](auto entityHandle, auto& sc) {
+            if (sc.Instance || sc.ClassName.empty()) return;
+
+            void* instance = nullptr;
+            void (*destroy)(void*) = nullptr;
+            if (!ScriptEngine::CreateScript(sc.ClassName, instance, destroy)) {
+                Log::Error("Script class not found (build/reload scripts?): " + sc.ClassName);
+                return;
+            }
+            auto* scriptable = static_cast<ScriptableEntity*>(instance);
+            scriptable->m_Entity = Entity{ entityHandle, this };
+            sc.Instance = instance;
+            sc.DestroyInstance = destroy;
+            scriptable->OnAwake();
+        });
+
         // ...then Start, once every script has Awoken (matches Unity's ordering).
         m_Registry.view<NativeScriptComponent>().each([](auto, auto& nsc) {
             if (nsc.Instance) nsc.Instance->OnStart();
+        });
+        m_Registry.view<ScriptComponent>().each([](auto, auto& sc) {
+            if (sc.Instance) static_cast<ScriptableEntity*>(sc.Instance)->OnStart();
         });
     }
 
@@ -149,6 +169,13 @@ namespace Engine {
                 nsc.DestroyScript(&nsc);
             }
         });
+        m_Registry.view<ScriptComponent>().each([](auto, auto& sc) {
+            if (sc.Instance) {
+                static_cast<ScriptableEntity*>(sc.Instance)->OnDestroy();
+                sc.DestroyInstance(sc.Instance); // must run inside the module that allocated it
+                sc.Instance = nullptr;
+            }
+        });
 
         OnPhysicsStop();
     }
@@ -156,6 +183,9 @@ namespace Engine {
     void Scene::OnUpdateRuntime(float deltaTime) {
         m_Registry.view<NativeScriptComponent>().each([deltaTime](auto, auto& nsc) {
             if (nsc.Instance) nsc.Instance->OnUpdate(deltaTime);
+        });
+        m_Registry.view<ScriptComponent>().each([deltaTime](auto, auto& sc) {
+            if (sc.Instance) static_cast<ScriptableEntity*>(sc.Instance)->OnUpdate(deltaTime);
         });
 
         // Physics step

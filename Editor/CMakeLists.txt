@@ -7,7 +7,10 @@ file(GLOB_RECURSE EDITOR_SOURCES
 
 add_executable(Editor ${EDITOR_SOURCES})
 
-target_include_directories(Editor PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Include)
+target_include_directories(Editor PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/Include
+    ${CMAKE_BINARY_DIR}/generated
+)
 
 target_link_libraries(Editor PRIVATE Engine)
 

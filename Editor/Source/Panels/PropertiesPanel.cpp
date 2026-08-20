@@ -2,6 +2,7 @@
 #include "Scene/Scene.h"
 #include "Scene/Components.h"
 #include "Scene/ScriptableEntity.h"
+#include "Scripting/ScriptEngine.h"
 #include <imgui.h>
 #include <cstring>
 #include <cstdint>
@@ -63,6 +64,9 @@ static void DrawAddComponentMenu(Engine::Entity entity) {
         }
         if (!entity.HasComponent<Engine::CircleCollider2DComponent>() && ImGui::MenuItem("Circle Collider 2D")) {
             entity.AddComponent<Engine::CircleCollider2DComponent>();
+        }
+        if (!entity.HasComponent<Engine::ScriptComponent>() && ImGui::MenuItem("Script (Hot-Reloadable)")) {
+            entity.AddComponent<Engine::ScriptComponent>();
         }
         ImGui::EndPopup();
     }
@@ -164,6 +168,28 @@ void PropertiesPanel::OnImGuiRender(Engine::Entity selected) {
         ImGui::DragFloat("Friction", &cc.Friction, 0.01f, 0.0f, 1.0f);
         ImGui::DragFloat("Restitution", &cc.Restitution, 0.01f, 0.0f, 1.0f);
         ImGui::DragFloat("Restitution Threshold", &cc.RestitutionThreshold, 0.01f, 0.0f);
+    });
+
+    DrawComponent<Engine::ScriptComponent>("Script (Hot-Reloadable)", selected, [](auto& sc) {
+        if (!sc.ClassName.empty() && !Engine::ScriptEngine::IsClassKnown(sc.ClassName)) {
+            ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.3f, 1.0f), "Class not found: %s", sc.ClassName.c_str());
+            ImGui::TextDisabled("Build/Reload Scripts, or pick a different class below.");
+        }
+
+        const auto& available = Engine::ScriptEngine::GetAvailableScripts();
+        std::string preview = sc.ClassName.empty() ? "<none>" : sc.ClassName;
+        if (ImGui::BeginCombo("Class", preview.c_str())) {
+            for (auto& name : available) {
+                bool isSelected = (name == sc.ClassName);
+                if (ImGui::Selectable(name.c_str(), isSelected)) {
+                    sc.ClassName = name;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        if (available.empty()) {
+            ImGui::TextDisabled("No script classes available - build the GameScripts target.");
+        }
     });
 
     if (selected.HasComponent<Engine::NativeScriptComponent>()) {

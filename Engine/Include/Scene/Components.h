@@ -57,6 +57,20 @@ namespace Engine {
         CameraComponent(const CameraComponent&) = default;
     };
 
+    // A script from a hot-reloadable module (see Scripting/ScriptEngine.h), referenced
+    // by class name rather than bound at compile time like NativeScriptComponent.
+    // Instance/DestroyInstance are opaque (void*) here to avoid pulling in
+    // ScriptableEntity.h; Scene casts them back when driving the script lifecycle.
+    struct ScriptComponent {
+        std::string ClassName;
+        void* Instance = nullptr;
+        void (*DestroyInstance)(void*) = nullptr;
+
+        ScriptComponent() = default;
+        ScriptComponent(const ScriptComponent&) = default;
+        ScriptComponent(const std::string& className) : ClassName(className) {}
+    };
+
     struct Rigidbody2DComponent {
         enum class BodyType { Static = 0, Dynamic, Kinematic };
         BodyType Type = BodyType::Static;

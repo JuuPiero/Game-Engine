@@ -59,6 +59,9 @@ namespace Engine {
                 auto& c = entity.GetComponent<CircleRendererComponent>();
                 entityJson["CircleRendererComponent"] = { { "Color", Vec4ToJson(c.Color) }, { "Thickness", c.Thickness }, { "Fade", c.Fade } };
             }
+            if (entity.HasComponent<ScriptComponent>()) {
+                entityJson["ScriptComponent"] = { { "ClassName", entity.GetComponent<ScriptComponent>().ClassName } };
+            }
             if (entity.HasComponent<CameraComponent>()) {
                 auto& cc = entity.GetComponent<CameraComponent>();
                 entityJson["CameraComponent"] = {
@@ -142,6 +145,9 @@ namespace Engine {
                 auto& c = entity.AddComponent<CircleRendererComponent>(JsonToVec4(cj["Color"]));
                 c.Thickness = cj.value("Thickness", 1.0f);
                 c.Fade = cj.value("Fade", 0.005f);
+            }
+            if (entityJson.contains("ScriptComponent")) {
+                entity.AddComponent<ScriptComponent>(entityJson["ScriptComponent"].value("ClassName", std::string()));
             }
             if (entityJson.contains("CameraComponent")) {
                 auto& cj = entityJson["CameraComponent"];
