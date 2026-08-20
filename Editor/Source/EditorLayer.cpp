@@ -26,7 +26,7 @@ EditorLayer::EditorLayer() {
 }
 
 void EditorLayer::ConfigureWindow(Engine::WindowProps& props) {
-    props.Title = "Game Engine Editor";
+    props.Title = "BoThanhViDai Editor";
 }
 
 void EditorLayer::PopulateDefaultEntities() {
